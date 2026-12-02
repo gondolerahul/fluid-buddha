@@ -9,7 +9,7 @@ runbook are in [docs/deployment](../../docs/deployment/README.md).
 | `infra/provision.ps1` | Runs the Bicep: preflight checks, a what-if preview (`-Preview`), then the deployment and its outputs |
 | `infra/cloud-init.yaml`, `infra/bootstrap.sh` | The VM's first boot: Docker, the Azure CLI, swap, updates, folders, the metadata-service firewall |
 | `docker-compose.yml` | The stack: edge (Caddy), backend, console, website, postgres, redis, coturn |
-| `Caddyfile` | TLS and routing for the four names |
+| `Caddyfile` | TLS and routing for the four names, plus other sites' files imported from `/opt/edge-sites` |
 | `prod.env` | The backend's non-secret settings. Secrets come from Key Vault at deploy time. |
 | `release.Dockerfile` | Packs this folder (minus `infra/` and `ci/`) as the release bundle image, versioned with the code |
 | `vm/fluidbuddha-deploy` | The deploy on the VM: render settings from Key Vault, pre-deploy dump, start, health checks, automatic rollback |

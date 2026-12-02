@@ -13,6 +13,10 @@ Production: a single Azure VM in Central India serving `fluidbuddha.com`, `app.f
 `gateway.fluidbuddha.com`, with AI on Google Vertex AI (`us-central1`) and email through Microsoft 365. Dev and
 staging come later from the same templates. The code is in [`deploy/azure`](../../deploy/azure/README.md).
 
+The same VM also serves `hirebuddha.com`, which reuses FluidBuddha's edge (Caddy) through `/opt/edge-sites`
+and the `edge-sites` network: [plan §2](azure-production-plan.md#other-sites-on-the-same-edge),
+[runbook](azure-runbook.md#other-sites-on-this-vm).
+
 ## Status
 
 | Phase | Owner | Status |

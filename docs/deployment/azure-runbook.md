@@ -177,6 +177,26 @@ storage account's portal page first.
 | A deploy failed and rolled back | The workflow log; `/var/log/fluidbuddha/deploy-*.log` | Fix forward; the previous release is serving |
 | Backups late | `journalctl -u fluidbuddha-backup -n 100` | Blob access: the VM identity needs Blob Data Contributor on `backups` (re-run provisioning) |
 
+## Other sites on this VM
+
+`hirebuddha.com` (and any later site) shares the edge: its Caddy file sits in `/opt/edge-sites`, its container
+on the `edge-sites` network. The site's own runbook (repository `hire-buddha-website`, `docs/deployment`) covers
+deploying it; from FluidBuddha's side:
+
+- **Never hand-edit `/opt/edge-sites`.** Change the file in the site's repository and redeploy the site; its
+  deploy validates before reloading. After an emergency hand edit, check it:
+  `docker exec fluidbuddha-edge-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`.
+- **Watchdog email "Site files set aside":** a FluidBuddha deploy found a site file that doesn't validate and
+  moved it to `/opt/edge-sites.quarantine/<time>/`. FluidBuddha is fine; that site is offline. Redeploy the
+  site with a fixed file, then `rm -rf /opt/edge-sites.quarantine`.
+- **`fluidbuddha compose down` or stopping the edge takes the other sites offline too.** Prefer restarting a
+  single service. Their containers keep running and come back with the edge.
+- **Rolling FluidBuddha back to a release before the shared edge (before December 2026)** drops the other
+  sites until FluidBuddha is deployed forward again.
+- **Old images:** each deploy prunes Docker images unused for 3 days, the other sites' old images included.
+  Their running images are kept; their rollbacks pull from their registry again.
+- **Who is on the shared network:** `docker network inspect edge-sites --format '{{range .Containers}}{{.Name}} {{end}}'`.
+
 ## Provisioning and release problems
 
 Each of these happened at launch; the [launch record](azure-launch-record.md) has the full story.
