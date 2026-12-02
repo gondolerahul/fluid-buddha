@@ -87,7 +87,7 @@ unhealthy=$(docker ps --filter label=com.docker.compose.project=fluidbuddha --fi
 [ -z "$unhealthy" ] || add unhealthy "Unhealthy containers: $unhealthy."
 
 # Other sites' Caddy files that a deploy set aside because they didn't validate (fluidbuddha-deploy).
-held=$(find /opt/edge-sites.quarantine -name '*.caddy' 2> /dev/null | xargs -r -n1 basename | sort -u | xargs || true)
+held=$(find /opt/edge-sites.quarantine -name '*.caddy' -exec basename {} \; 2> /dev/null | sort -u | xargs || true)
 [ -z "$held" ] || add edge-sites "Site files set aside because they failed Caddy's validation: $held (in /opt/edge-sites.quarantine). Those sites are offline. Redeploy the site with a valid file, then delete the folder."
 
 now=$(date +%s)
