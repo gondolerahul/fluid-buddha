@@ -103,6 +103,23 @@ Only edge and coturn are reachable from outside. Postgres, Redis and the backend
 network. Every service has `restart: unless-stopped` and rotated logs (5 × 20 MB); all but coturn have a
 health check (the Release workflow checks TURN from outside instead).
 
+### Other sites on the same edge
+
+The VM also serves other sites, today `hirebuddha.com` (repository `hire-buddha-website`, its
+`docs/deployment`). They run as their own Compose projects and reuse FluidBuddha's edge for TLS and routing,
+because only one process can own ports 80 and 443:
+
+- Each site drops a `<name>.caddy` file into `/opt/edge-sites` on the VM. The edge mounts that folder
+  read-only at `/etc/caddy/sites.d`, and the Caddyfile imports `*.caddy` from it last. No files, no extra sites.
+- The edge also joins the external Docker network `edge-sites`, where it reaches those sites' containers.
+  FluidBuddha's backend, Postgres and Redis stay on the private `fluidbuddha_default` network, out of reach.
+- The site's own deploy installs its file, runs `caddy validate` and reloads the edge, putting the old file
+  back if validation fails. FluidBuddha's deploy creates the folder and network if missing, validates every
+  site file against the new Caddyfile **before** starting the stack, and moves broken ones to
+  `/opt/edge-sites.quarantine/`, so another site's mistake can't take FluidBuddha down. The watchdog emails
+  while anything is there.
+- FluidBuddha's release checks cover only FluidBuddha's names; each site checks its own.
+
 ### Network security group (`nsg-fb-prod-app`)
 
 | Priority | Port | Protocol | Source | Why |

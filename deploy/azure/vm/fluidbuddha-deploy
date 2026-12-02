@@ -234,8 +234,41 @@ for f in .env backend.env ops.env turnserver.conf secrets/vertex-sa.json; do
   if [ -f "$FB_HOME/$f.next" ]; then mv -f "$FB_HOME/$f.next" "$FB_HOME/$f"; fi
 done
 
+# The network and folder that other sites on this VM (hirebuddha.com) use to reach the edge.
+docker network inspect edge-sites > /dev/null 2>&1 || docker network create edge-sites > /dev/null || fail "creating the edge-sites network"
+mkdir -p /opt/edge-sites
+
 az acr login --name "$ACR_NAME" --output none --only-show-errors || fail "signing in to the registry"
 compose_in "$REL" pull --quiet || fail "pulling the images"
+
+# Other sites' files in /opt/edge-sites go into the same Caddy config. One broken file would stop the
+# edge from starting and take FluidBuddha down with it, so check them against this release's
+# Caddyfile first and set them aside if they fail. The watchdog emails while any are set aside.
+validate_log=$(mktemp)
+edge_config_ok() {
+  compose_in "$REL" run --rm --no-deps -T --entrypoint caddy edge \
+    validate --config /etc/caddy/Caddyfile --adapter caddyfile > "$validate_log" 2>&1
+}
+if ! edge_config_ok; then
+  tail -n 20 "$validate_log"
+  if compgen -G "/opt/edge-sites/*.caddy" > /dev/null; then
+    held=/opt/edge-sites.quarantine/$(date -u +%Y%m%dT%H%M%SZ)
+    mkdir -p "$held"
+    mv /opt/edge-sites/*.caddy "$held/"
+    if edge_config_ok; then
+      log "WARNING: the site files in /opt/edge-sites failed Caddy's validation and were moved to $held." \
+        "Those sites are offline until their own deploy installs a valid file."
+    else
+      tail -n 20 "$validate_log"
+      mv "$held"/*.caddy /opt/edge-sites/
+      rmdir "$held"
+      fail "this release's Caddyfile doesn't validate"
+    fi
+  else
+    fail "this release's Caddyfile doesn't validate"
+  fi
+fi
+
 compose_in "$REL" up -d --remove-orphans --wait --wait-timeout 600 || fail "starting the stack"
 ready || fail "/readyz didn't answer 200"
 edge_up || fail "the edge didn't answer on port 80"

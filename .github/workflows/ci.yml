@@ -183,6 +183,12 @@ jobs:
           docker run --rm -e SITE_DOMAIN=example.com -e CONSOLE_DOMAIN=app.example.com -e API_DOMAIN=api.example.com \
             -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine \
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          # With another site's file in sites.d, as on the VM (/opt/edge-sites).
+          mkdir -p /tmp/sites.d
+          printf 'other.example.com {\n\treverse_proxy other-site:3000\n}\n' > /tmp/sites.d/other.caddy
+          docker run --rm -e SITE_DOMAIN=example.com -e CONSOLE_DOMAIN=app.example.com -e API_DOMAIN=api.example.com \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" -v /tmp/sites.d:/etc/caddy/sites.d:ro caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Scripts
         run: |
           command -v shellcheck > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q shellcheck; }

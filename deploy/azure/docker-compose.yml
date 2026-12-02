@@ -41,6 +41,11 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ${FB_HOME:-/opt/fluidbuddha}/data/caddy:/data
       - ${FB_HOME:-/opt/fluidbuddha}/data/caddy-config:/config
+      # Site files of other sites on this VM (hirebuddha.com), imported at the end of the Caddyfile.
+      - /opt/edge-sites:/etc/caddy/sites.d:ro
+    networks:
+      - default
+      - edge-sites
     mem_limit: 256m
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
@@ -149,3 +154,11 @@ services:
       - ${FB_HOME:-/opt/fluidbuddha}/turnserver.conf:/etc/coturn/turnserver.conf:ro
     mem_limit: 256m
     logging: *logging
+
+networks:
+  default: {}
+  # Shared with other sites on this VM (hirebuddha.com): the edge reaches their containers here.
+  # Created by vm/fluidbuddha-deploy (and by those sites' deploys) if it doesn't exist.
+  edge-sites:
+    name: edge-sites
+    external: true

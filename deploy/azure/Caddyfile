@@ -60,3 +60,9 @@ www.{$SITE_DOMAIN} {
 		}
 	}
 }
+
+# Other sites hosted on this VM, such as hirebuddha.com (hire-buddha-website repo,
+# docs/deployment/fluidbuddha-edge-change.md there). Each one drops a <name>.caddy file into
+# /opt/edge-sites on the host, mounted here read-only, and reaches its container over the
+# edge-sites network; that repo's deploy validates and reloads Caddy. No files, no extra sites.
+import /etc/caddy/sites.d/*.caddy
